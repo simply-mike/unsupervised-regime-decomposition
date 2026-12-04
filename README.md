@@ -1,99 +1,77 @@
 # Unsupervised Regime Decomposition
 
-Unsupervised market regime detection on daily multi-asset data using PCA/SVD, clustering, Gaussian mixtures, Hidden Markov Models, and walk-forward risk-overlay backtests.
+## Overview
 
-The project studies whether liquid market data can be decomposed into persistent, interpretable regimes without using supervised labels such as "bull" or "bear". The final output is not a return-forecasting model. It is a regime-aware risk overlay that changes SPY exposure when the inferred market state becomes more fragile.
+Research pipeline for identifying market regimes in daily multi-asset data and
+testing SPY exposure rules. It uses PCA/SVD, K-Means, Ward clustering, Gaussian
+mixture models, and Gaussian hidden Markov models (HMMs).
 
-## Research Goal
+## Quick start
 
-The goal is to build a compact quant research pipeline that connects three pieces:
-
-- matrix decomposition of cross-asset returns
-- unsupervised regime modeling
-- out-of-sample portfolio behavior under regime-aware exposure rules
-
-The main question is:
-
-> Can unsupervised models identify market states that are useful for risk management, even if they do not produce standalone alpha?
-
-## Data
-
-Default universe:
-
-`SPY`, `QQQ`, `IWM`, `TLT`, `GLD`, `^VIX`
-
-Daily Yahoo Finance data are used from 2000 onward. The shared multi-asset history starts later because GLD begins trading in 2004.
-
-Main features:
-
-- daily log returns
-- PCA scores from the standardized multi-asset return matrix
-- SPY realized volatility
-- VIX level and VIX changes
-- drawdown and crisis-window diagnostics
-
-## Methods
-
-The project is built in layers.
-
-First, SVD/PCA is applied to the standardized return matrix. This gives a low-dimensional representation of the cross-asset market state and makes it possible to inspect broad equity-risk, rates, and defensive-market components.
-
-Second, clustering models are fit in the PCA/volatility/VIX feature space:
-
-- K-Means
-- Ward hierarchical clustering
-- full-covariance Gaussian Mixture Models
-
-These models are useful for comparing regime geometry, cluster uncertainty, and the effect of soft versus hard assignments.
-
-Third, Gaussian Hidden Markov Models are used to model regime persistence. The HMM transition matrix gives expected state durations and makes the output more natural for risk monitoring than independent daily clustering.
-
-The final inference layer is walk-forward. Each fold fits the scaler and HMM only on historical data, then filters the next out-of-sample block. Trading exposure is lagged by one day to avoid using same-day close-derived information.
-
-## Main Results
-
-The PCA/SVD layer finds that the first three principal components explain most of the standardized cross-asset variation:
-
-| Component | Explained Variance |
-|---|---:|
-| PC1 | 57.7% |
-| PC2 | 22.5% |
-| PC3 | 15.1% |
-
-The walk-forward HMM sample runs from `2010-02-18` to `2026-05-01`.
-
-| Strategy | Total Return | Ann. Return | Ann. Vol | Sharpe | Max Drawdown | Avg Exposure |
-|---|---:|---:|---:|---:|---:|---:|
-| Buy and hold | 775.0% | 14.35% | 17.15% | 0.87 | -33.72% | 1.00 |
-| Hard regime filter | 247.0% | 8.00% | 10.28% | 0.80 | -17.35% | 0.79 |
-| Probability scaled | 255.8% | 8.16% | 10.19% | 0.82 | -18.01% | 0.79 |
-
-The regime overlay does not beat buy-and-hold on absolute return over a strong equity sample. Its value is risk management: lower realized volatility, materially smaller drawdowns, and better behavior in stress windows.
-
-Selected stress-window behavior:
-
-| Period | Buy and Hold | Regime Overlay |
-|---|---:|---:|
-| COVID crash 2020 | -33.4% | about -8% |
-| 2022 rates/inflation bear market | -24.1% | about -16% |
-| 2011 sovereign-risk stress | -17.8% | about -7% |
-| Q4 2018 selloff | -18.7% | about -11.5% |
-
-The economic interpretation is deliberately conservative: the evidence supports dynamic risk budgeting, not a claim that unsupervised regimes are a standalone alpha signal.
-
-## Reproducibility
+Requires Python 3.12 and internet access for the initial Yahoo Finance download.
+Run these commands from the repository root.
 
 ```bash
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-pytest -q
+python -m pip install -r requirements.txt
+python scripts/01_svd_pca_analysis.py
 ```
 
-The numbered scripts in `scripts/` reproduce the research stages. Intermediate datasets are written to `data/processed/`; tables and figures are written to `results/`.
+The first stage downloads daily data for SPY, QQQ, IWM, TLT, GLD, and VIX.
+It computes PCA on the five ETF return series. The default download window
+starts in 2000, with the shared return history starting in late 2004 when
+GLD data become available.
 
-## Limitations
+## Usage
 
-Yahoo Finance is suitable for a public research project, but not for production trading research. Full-sample PCA, clustering, GMM, and HMM outputs are exploratory. The stricter layer is the walk-forward HMM and backtest with signal lag, transaction costs, and stress-period checks.
+Run the remaining stages in order after the first command finishes.
 
-Natural extensions include rolling-window HMM refits, richer macro and credit features, cash returns, volatility targeting, and stronger regime-stability diagnostics.
+```bash
+python scripts/02_eda_preprocessing.py
+python scripts/03_pca_clustering.py
+python scripts/04_gmm_regimes.py
+python scripts/05_hmm_regimes.py
+python scripts/06_walk_forward_hmm.py
+python scripts/07_regime_backtest.py
+python scripts/08_backtest_robustness.py
+```
+
+Raw and intermediate data are cached under `data/`. Figures and tables are
+written to `results/`. The first stage reuses its local cache unless you
+pass `--force-download`. A fresh download can differ from the committed
+results because the default end date is the latest available.
+
+## Results
+
+The first three principal components explain 57.7%, 22.5%, and 15.1% of the
+standardized return variance. In the saved backtest from 2010-02-18 to
+2026-05-01, the overlays lowered volatility and drawdown at the cost of
+return and Sharpe.
+
+| Strategy | Total return | Annualized volatility | Sharpe | Maximum drawdown |
+| --- | ---: | ---: | ---: | ---: |
+| Buy-and-hold | 775.0% | 17.15% | 0.87 | -33.72% |
+| Hard regime filter | 247.0% | 10.28% | 0.80 | -17.35% |
+| Probability scaled | 255.8% | 10.19% | 0.82 | -18.01% |
+
+The HMM and its scaler refit on expanding historical windows, and the backtest
+lags exposure by one trading day and charges for turnover. The default HMM
+inputs include PCA scores fitted on the full sample, so the saved backtest is
+exploratory. See the [backtest summary](results/tables/step7_backtest_summary.csv)
+and [stress-window results](results/tables/step8_stress_period_performance.csv).
+
+## Checks
+
+```bash
+python -m pytest -q
+```
+
+## Project structure
+
+| Path | Purpose |
+| --- | --- |
+| [`scripts/`](scripts/) | Numbered stages from market data collection through robustness checks |
+| [`src/regime_decomposition/`](src/regime_decomposition/) | Data, decomposition, regime models, and backtest logic |
+| [`results/tables/`](results/tables/) and [`results/figures/`](results/figures/) | Saved research outputs |
+| [`tests/`](tests/) | Feature and model checks |
