@@ -12,7 +12,6 @@ from sklearn.cluster import AgglomerativeClustering, KMeans
 from sklearn.metrics import adjusted_rand_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-
 DEFAULT_CLUSTER_FEATURES: tuple[str, ...] = ("PC1", "PC2", "PC3", "SPY_rv_20d", "vix_close")
 
 

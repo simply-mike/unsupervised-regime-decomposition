@@ -20,6 +20,7 @@ reports/*.csv
 __pycache__/
 *.py[cod]
 .venv/
+.cache/
 venv/
 env/
 

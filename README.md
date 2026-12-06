@@ -1,5 +1,11 @@
 # Unsupervised Regime Decomposition
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![uv locked](https://img.shields.io/badge/uv-locked-6E56CF?style=flat-square&logo=uv&logoColor=white)
+![Ruff 0.17.7](https://img.shields.io/badge/Ruff-0.17.7-316DCA?style=flat-square&logo=ruff&logoColor=white)
+![scikit-learn 1.10.0](https://img.shields.io/badge/scikit--learn-1.10.0-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![hmmlearn 0.3.3](https://img.shields.io/badge/hmmlearn-0.3.3-386641?style=flat-square)
+
 ## Overview
 
 Research pipeline for identifying market regimes in daily multi-asset data and
@@ -8,14 +14,12 @@ mixture models, and Gaussian hidden Markov models (HMMs).
 
 ## Quick start
 
-Requires Python 3.12 and internet access for the initial Yahoo Finance download.
+Requires Python 3.12 and uv, plus internet access for the initial Yahoo Finance download.
 Run these commands from the repository root.
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python scripts/01_svd_pca_analysis.py
+uv sync --locked
+uv run --locked python scripts/01_svd_pca_analysis.py
 ```
 
 The first stage downloads daily data for SPY, QQQ, IWM, TLT, GLD, and VIX.
@@ -28,13 +32,13 @@ GLD data become available.
 Run the remaining stages in order after the first command finishes.
 
 ```bash
-python scripts/02_eda_preprocessing.py
-python scripts/03_pca_clustering.py
-python scripts/04_gmm_regimes.py
-python scripts/05_hmm_regimes.py
-python scripts/06_walk_forward_hmm.py
-python scripts/07_regime_backtest.py
-python scripts/08_backtest_robustness.py
+uv run --locked python scripts/02_eda_preprocessing.py
+uv run --locked python scripts/03_pca_clustering.py
+uv run --locked python scripts/04_gmm_regimes.py
+uv run --locked python scripts/05_hmm_regimes.py
+uv run --locked python scripts/06_walk_forward_hmm.py
+uv run --locked python scripts/07_regime_backtest.py
+uv run --locked python scripts/08_backtest_robustness.py
 ```
 
 Raw and intermediate data are cached under `data/`. Figures and tables are
@@ -66,7 +70,8 @@ and [stress-window results](results/tables/step8_stress_period_performance.csv).
 ## Checks
 
 ```bash
-python -m pytest -q
+uv run --locked ruff check
+uv run --locked python -m pytest -q
 ```
 
 ## Project structure

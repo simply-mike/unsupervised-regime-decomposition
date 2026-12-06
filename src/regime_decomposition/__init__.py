@@ -1,5 +1,3 @@
-"""Utilities for unsupervised market regime decomposition."""
-
 __all__ = [
     "config",
     "clustering",

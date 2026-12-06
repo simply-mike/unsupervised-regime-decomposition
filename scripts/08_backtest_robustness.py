@@ -5,7 +5,6 @@ import os
 import sys
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_ROOT / ".cache" / "matplotlib"))
@@ -16,7 +15,7 @@ import pandas as pd  # noqa: E402
 
 from regime_decomposition.backtest import build_default_exposure_map, run_regime_backtests  # noqa: E402
 from regime_decomposition.config import DATA_PROCESSED_DIR, FIGURES_DIR, TABLES_DIR  # noqa: E402
-from regime_decomposition.eda import CrisisWindow, DEFAULT_CRISIS_WINDOWS  # noqa: E402
+from regime_decomposition.eda import DEFAULT_CRISIS_WINDOWS, CrisisWindow  # noqa: E402
 from regime_decomposition.robustness import (  # noqa: E402
     build_exposure_scenarios,
     exposure_scenarios_to_frame,
@@ -27,7 +26,6 @@ from regime_decomposition.robustness import (  # noqa: E402
     summarize_stress_period_performance,
 )
 from regime_decomposition.visualization import set_plot_style  # noqa: E402
-
 
 OOS_STRESS_WINDOWS: tuple[CrisisWindow, ...] = (
     *DEFAULT_CRISIS_WINDOWS,

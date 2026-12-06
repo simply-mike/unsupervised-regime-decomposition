@@ -4,13 +4,20 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from regime_decomposition.backtest import build_default_exposure_map, run_regime_backtests, run_strategy_backtest
+from regime_decomposition.backtest import (
+    build_default_exposure_map,
+    run_regime_backtests,
+    run_strategy_backtest,
+)
 from regime_decomposition.clustering import build_clustering_matrix, fit_kmeans_regimes
+from regime_decomposition.eda import CrisisWindow
 from regime_decomposition.features import build_feature_matrix, build_returns_matrix
 from regime_decomposition.gmm import fit_gmm_regimes
 from regime_decomposition.hmm import fit_hmm_regimes
-from regime_decomposition.eda import CrisisWindow
-from regime_decomposition.robustness import build_exposure_scenarios, summarize_stress_period_performance
+from regime_decomposition.robustness import (
+    build_exposure_scenarios,
+    summarize_stress_period_performance,
+)
 from regime_decomposition.svd_pca import run_svd_pca, summarize_pc_interpretation
 from regime_decomposition.walk_forward import run_walk_forward_hmm
 
