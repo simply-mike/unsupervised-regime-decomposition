@@ -13,6 +13,7 @@ from scipy.stats import multivariate_normal
 from sklearn.preprocessing import StandardScaler
 
 from regime_decomposition.clustering import add_regime_names, summarize_cluster_behavior
+from regime_decomposition.svd_pca import run_svd_pca
 
 
 @dataclass(frozen=True)
@@ -29,16 +30,28 @@ def run_walk_forward_hmm(
     n_states: int = 4,
     min_train_size: int = 1260,
     refit_frequency: int = 63,
-    test_size: int = 21,
+    test_size: int = 63,
     n_restarts: int = 3,
     random_state: int = 42,
+    *,
+    pca_returns: pd.DataFrame | None = None,
+    pca_features: tuple[str, ...] = (),
 ) -> WalkForwardHmmResult:
     """Run expanding-window HMM inference with one-step recursive filtering.
 
-    Each refit sees only observations before the test block. Within the test
-    block, probabilities are updated forward one day at a time and do not use
-    future test observations.
+    Each refit sees only observations before the test block. When PCA features
+    are requested, fit PCA on the corresponding historical asset returns.
+    Within the test block, update probabilities forward one day at a time.
     """
+
+    if pca_features:
+        if pca_returns is None:
+            raise ValueError("pca_returns are required when pca_features are selected.")
+        n_components = max(int(feature.removeprefix("PC")) for feature in pca_features)
+        if n_components > min(min_train_size, pca_returns.shape[1]):
+            raise ValueError("Requested PCA components exceed the initial training data dimensions.")
+        pca_returns = pca_returns.replace([np.inf, -np.inf], np.nan).dropna()
+        model_matrix = model_matrix.loc[model_matrix.index.intersection(pca_returns.index)]
 
     if min_train_size >= len(model_matrix):
         raise ValueError("min_train_size must be smaller than the model matrix length.")
@@ -58,6 +71,18 @@ def run_walk_forward_hmm(
         test_matrix = model_matrix.iloc[train_end:test_end]
         if test_matrix.empty:
             break
+
+        if pca_features:
+            train_returns = pca_returns.loc[train_matrix.index]
+            test_returns = pca_returns.loc[test_matrix.index]
+            fitted_pca = run_svd_pca(train_returns, n_components=n_components)
+            test_scores = pd.DataFrame(
+                fitted_pca.pca.transform(fitted_pca.scaler.transform(test_returns)),
+                index=test_matrix.index,
+                columns=fitted_pca.component_scores.columns,
+            )
+            train_matrix = train_matrix.join(fitted_pca.component_scores.loc[:, list(pca_features)])
+            test_matrix = test_matrix.join(test_scores.loc[:, list(pca_features)])
 
         scaler = StandardScaler()
         train_scaled_values = scaler.fit_transform(train_matrix)
@@ -132,7 +157,8 @@ def plot_walk_forward_probabilities(
     output_path: Path,
 ) -> None:
     fig, ax = plt.subplots(figsize=(14, 6))
-    labels = regime_summary["regime_name"].tolist()
+    names = regime_summary.set_index("regime")["regime_name"]
+    labels = [names.get(int(column.removeprefix("regime_")), column) for column in probabilities]
     colors = plt.get_cmap("tab10").colors[: len(labels)]
     ax.stackplot(probabilities.index, probabilities.T.to_numpy(), labels=labels, colors=colors, alpha=0.85)
     ax.set_title("Walk-Forward HMM Filtered State Probabilities")

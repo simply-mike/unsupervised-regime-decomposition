@@ -54,14 +54,12 @@ def main() -> None:
 
     panel_path = args.processed_dir / "walk_forward_hmm_labeled_panel.parquet"
     probabilities_path = args.processed_dir / "walk_forward_hmm_state_probabilities.parquet"
-    regime_summary_path = TABLES_DIR / "step6_walk_forward_hmm_state_interpretation.csv"
-    if not panel_path.exists() or not probabilities_path.exists() or not regime_summary_path.exists():
+    if not panel_path.exists() or not probabilities_path.exists():
         raise FileNotFoundError("Missing Step 6 outputs. Run scripts/06_walk_forward_hmm.py first.")
 
     panel = pd.read_parquet(panel_path)
     probabilities = pd.read_parquet(probabilities_path)
-    regime_summary = pd.read_csv(regime_summary_path)
-    exposure_map = build_default_exposure_map(regime_summary=regime_summary)
+    exposure_map = build_default_exposure_map(n_regimes=probabilities.shape[1])
 
     result = run_regime_backtests(
         panel=panel,
@@ -100,12 +98,7 @@ def main() -> None:
     print(f"Signal lag: {args.signal_lag} trading day(s)")
     print(f"Transaction cost: {args.transaction_cost_bps:.2f} bps per unit turnover")
     print("\nRegime exposure map:")
-    exposure_display = result.exposure_map.merge(
-        regime_summary[["regime", "regime_name"]],
-        on="regime",
-        how="left",
-    )[["regime", "regime_name", "target_exposure"]]
-    print(exposure_display.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
+    print(result.exposure_map.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
     print("\nBacktest summary:")
     print(result.summary[display_columns].to_string(index=False, float_format=lambda x: f"{x:.4f}"))
     print(f"\nFigures saved to: {figure_dir}")

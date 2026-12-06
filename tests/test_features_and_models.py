@@ -119,6 +119,31 @@ def test_walk_forward_hmm_rejects_overlapping_oos_blocks() -> None:
         )
 
 
+def test_walk_forward_pca_cannot_see_later_test_returns() -> None:
+    panel = _synthetic_eda_panel()
+    model_matrix = build_clustering_matrix(panel, ("SPY_rv_20d", "vix_close"))
+    returns = pd.DataFrame(
+        np.random.default_rng(42).normal(size=(len(panel), 5)),
+        index=panel.index,
+    )
+    altered_returns = returns.copy()
+    altered_returns.loc[model_matrix.index[91:], 0] *= 100
+    settings = dict(
+        n_states=3,
+        min_train_size=90,
+        refit_frequency=30,
+        test_size=30,
+        n_restarts=1,
+        pca_features=("PC1", "PC2", "PC3"),
+    )
+
+    original = run_walk_forward_hmm(panel, model_matrix, pca_returns=returns, **settings)
+    altered = run_walk_forward_hmm(panel, model_matrix, pca_returns=altered_returns, **settings)
+
+    assert original.probabilities.index[0] == model_matrix.index[90]
+    pd.testing.assert_series_equal(original.probabilities.iloc[0], altered.probabilities.iloc[0])
+
+
 def test_strategy_backtest_lags_signals_and_charges_turnover_costs() -> None:
     dates = pd.bdate_range("2022-01-03", periods=4)
     returns = pd.Series(np.log1p([0.01, 0.02, -0.01, 0.03]), index=dates)

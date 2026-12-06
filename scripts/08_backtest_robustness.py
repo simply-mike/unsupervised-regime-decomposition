@@ -62,16 +62,14 @@ def main() -> None:
 
     panel_path = args.processed_dir / "walk_forward_hmm_labeled_panel.parquet"
     probabilities_path = args.processed_dir / "walk_forward_hmm_state_probabilities.parquet"
-    regime_summary_path = TABLES_DIR / "step6_walk_forward_hmm_state_interpretation.csv"
-    if not panel_path.exists() or not probabilities_path.exists() or not regime_summary_path.exists():
+    if not panel_path.exists() or not probabilities_path.exists():
         raise FileNotFoundError("Missing Step 6 outputs. Run scripts/06_walk_forward_hmm.py first.")
 
     panel = pd.read_parquet(panel_path)
     probabilities = pd.read_parquet(probabilities_path)
-    regime_summary = pd.read_csv(regime_summary_path)
-    n_regimes = int(regime_summary["regime"].nunique())
+    n_regimes = probabilities.shape[1]
     exposure_scenarios = build_exposure_scenarios(n_regimes=n_regimes)
-    baseline_exposure_map = build_default_exposure_map(regime_summary=regime_summary)
+    baseline_exposure_map = build_default_exposure_map(n_regimes=n_regimes)
     baseline_backtest = run_regime_backtests(
         panel=panel,
         probabilities=probabilities,

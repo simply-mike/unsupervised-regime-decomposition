@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -49,7 +50,7 @@ def parse_args() -> argparse.Namespace:
         "--features",
         nargs="+",
         default=list(DEFAULT_CLUSTER_FEATURES),
-        help="Feature columns used for HMM fitting.",
+        help="Feature columns used for HMM fitting. PC1, PC2, etc. are fitted within each fold.",
     )
     return parser.parse_args()
 
@@ -63,7 +64,10 @@ def main() -> None:
         raise FileNotFoundError("Missing eda_panel.parquet. Run scripts/02_eda_preprocessing.py first.")
 
     panel = pd.read_parquet(panel_path)
-    model_matrix = build_clustering_matrix(panel=panel, feature_columns=tuple(args.features))
+    pca_features = tuple(feature for feature in args.features if re.fullmatch(r"PC[1-9][0-9]*", feature))
+    observed_features = tuple(feature for feature in args.features if feature not in pca_features)
+    model_matrix = build_clustering_matrix(panel=panel, feature_columns=observed_features)
+    returns = pd.read_parquet(args.processed_dir / "returns_matrix.parquet") if pca_features else None
     result = run_walk_forward_hmm(
         panel=panel,
         model_matrix=model_matrix,
@@ -72,6 +76,8 @@ def main() -> None:
         refit_frequency=args.refit_frequency,
         test_size=args.test_size,
         n_restarts=args.restarts,
+        pca_returns=returns,
+        pca_features=pca_features,
     )
 
     labeled_panel = panel.reindex(result.labels.index).copy()

@@ -52,13 +52,15 @@ return and Sharpe.
 | Strategy | Total return | Annualized volatility | Sharpe | Maximum drawdown |
 | --- | ---: | ---: | ---: | ---: |
 | Buy-and-hold | 775.0% | 17.15% | 0.87 | -33.72% |
-| Hard regime filter | 247.0% | 10.28% | 0.80 | -17.35% |
-| Probability scaled | 255.8% | 10.19% | 0.82 | -18.01% |
+| Hard regime filter | 258.5% | 10.27% | 0.82 | -17.35% |
+| Probability scaled | 259.9% | 10.18% | 0.83 | -18.00% |
 
-The HMM and its scaler refit on expanding historical windows, and the backtest
-lags exposure by one trading day and charges for turnover. The default HMM
-inputs include PCA scores fitted on the full sample, so the saved backtest is
-exploratory. See the [backtest summary](results/tables/step7_backtest_summary.csv)
+The walk-forward stage refits PCA, the feature scaler, and the HMM on each
+expanding historical window. It then projects and filters the next block with
+those fitted parameters. The full-sample PCA in the first stage is used for
+exploratory analysis and descriptive state summaries. The backtest lags
+exposure by one trading day and charges for turnover.
+See the [backtest summary](results/tables/step7_backtest_summary.csv)
 and [stress-window results](results/tables/step8_stress_period_performance.csv).
 
 ## Checks
